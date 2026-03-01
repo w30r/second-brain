@@ -1,65 +1,86 @@
-import Image from "next/image";
+// app/page.tsx
+import clientPromise from "lib/mongodb";
+import { addNote, deleteAllNotes, getSemanticNotes } from "./actions";
+import NoteItem from "./NoteItem"; // Import our client component
+import SearchBar from "./SearchBar"; // Import the SearchBar component
+import { Suspense } from "react";
 
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  const notes = await getSemanticNotes(q);
+  const client = await clientPromise;
+  const db = client.db("second-brain");
+  // const notes = await db
+  //   .collection("notes")
+  //   .find({})
+  //   .sort({ createdAt: -1 })
+  //   .toArray();
+
+  console.log(notes);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="p-8 max-w-2xl mx-auto font-sans">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">🧠 Second Brain</h1>
+        {notes.length > 0 && (
+          <form action={deleteAllNotes}>
+            <button className="text-xs text-red-400 hover:text-red-600 uppercase tracking-wider">
+              Clear All
+            </button>
+          </form>
+        )}
+      </div>
+      <div className="w-full">
+        <Suspense fallback={<div>Loading Search...</div>}>
+          <SearchBar />
+        </Suspense>
+      </div>
+      {/* <div className="mt-4 p-4 mb-4 bg-blue-50 border border-blue-100 rounded-xl">
+        <p className="text-xs font-bold text-blue-600 uppercase mb-2">
+          AI Insights
+        </p>
+        <p className="text-sm text-gray-700 italic">
+          {q
+            ? `Ask me about "${q}"...`
+            : "Search for a topic to see AI insights."}
+        </p>
+      </div> */}
+
+      <form action={addNote} className="mb-8 flex gap-2">
+        <input
+          name="noteContent"
+          placeholder="Capture a thought..."
+          className="focus:outline-none flex-1 p-4 border rounded-2xl text-black outline-blue-500"
+          required
+          autoComplete="off"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <button
+          type="submit"
+          className="bg-blue-600 text-white px-4 py-2 rounded-2xl hover:bg-blue-700"
+        >
+          Save
+        </button>
+      </form>
+
+      <div className="space-y-4">
+        {notes.length === 0 ? (
+          <p className="text-center text-gray-400 mt-10">
+            Your brain is empty. Feed it.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        ) : (
+          notes.map((note: any) => (
+            // Pass the data to our interactive component
+            <NoteItem
+              key={note._id.toString()}
+              note={JSON.parse(JSON.stringify(note))}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+          ))
+        )}
+      </div>
     </div>
   );
 }
